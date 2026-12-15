@@ -205,7 +205,9 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
       - name: install Playwright Chromium
         run: |
-          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v google-chrome-stable >/dev/null 2>&1; then
+          if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; then
+            bunx playwright install --only-shell chromium
+          else
             bunx playwright install --with-deps chromium
           fi
       - name: build

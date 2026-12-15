@@ -28,10 +28,12 @@ strictly aligned with ADR 5098's merge-train scope) and fast-track through `vali
 `baseline-r1`/`r3`/`r4` suites without triggering full platform site builds. All other PRs (including record edits,
 renames, evidence files on PRs, or an unavailable diff) and pushes run `check-unit`, `check-e2e` (aggregated into `check`)
 and `infra` (using sparse `infra/` checkout and shared OpenTofu provider caching). On `pull_request` and `push` to `main`,
-`check-e2e` uses pre-installed system Chrome when present and builds the fixture site once (`scripts/e2e-build.sh`);
+`check-e2e` installs only `chromium-headless-shell` (`--only-shell`, reusing the runner's pre-installed Chrome system
+libraries without `apt-get`) and builds the fixture site once (`scripts/e2e-build.sh`);
 `queue-build` runs a stratified live-corpus verification build (`SITE_SAMPLE_ROUTES=1`) and `site.yml` renders and
-publishes the full sharded static tree on `main`. Setting the optional repository variable `CI_PLATFORM_RUNNER` upgrades
-`check-unit`, `check-e2e`, `queue-build`, `queue-test` and `site.yml#build` onto a dedicated Larger Runner label.
+publishes the full sharded static tree on `main`. Setting the repository variable `CI_PLATFORM_RUNNER` (for example
+`shrincs-platform`, a GitHub-hosted Larger Runner) isolates `check-unit`, `check-e2e`, `queue-build`, `queue-test` and
+`site.yml#build` onto that dedicated runner pool by default across every PR, merge group and push.
 
 Merge groups run `queue-build` and `queue-test`, then `ci-merge-group`, which succeeds only if both succeeded. They
 do not run `record-pr`, `check-unit`, `check-e2e`, `check` or `infra`.
@@ -81,7 +83,9 @@ the verifier's `workflowBlob` with `git hash-object .github/workflows/ci.yml`.
 ## Repository variables used by `site.yml`
 
 `SITE_ORIGIN` (default `https://staging.shrincs.review`), `CONTENT_REPO` and `PLATFORM_REPO` (default: this
-repository), `API_SNAPSHOT_URL`, `SITE_ALLOW_EMPTY_SNAPSHOT` and `SITE_SCHEDULE_ENABLED`. They are variables, not secrets.
+repository), `API_SNAPSHOT_URL`, `SITE_ALLOW_EMPTY_SNAPSHOT`, `SITE_SCHEDULE_ENABLED` and `CI_PLATFORM_RUNNER`
+(optional GitHub-hosted Larger Runner label, e.g. `shrincs-platform`, isolating platform `ci.yml` lanes and
+`site.yml#build` from the standard 4-core runner pool). They are variables, not secrets.
 
 `API_SNAPSHOT_URL` is required. In production it is `https://shrincs.review/api/v1/snapshot`. It must be `https` and
 end in `/api/v1/snapshot`, or the build fails at once (on 2026-12-12 a mistyped value published an empty site four
